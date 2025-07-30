@@ -4,23 +4,23 @@
 
 This is an **Order Extractor Agent** that reads client information from JSON files and extracts product details from Shein cart links using browser automation. Built with Google ADK for automated e-commerce data extraction.
 
-## 🏗️ Architecture
+## 🏗️ Project Structure
 
 ```
 order_extractor_agent/
-├── main_agent/
-│   └── order_extractor_agent/
-│       ├── __init__.py      # Package exports
-│       ├── agent.py         # Main order extractor agent
-│       ├── prompt.py        # Agent instructions and prompts
-│       └── tools.py         # Filesystem and browser tools
-├── orders/                  # Input JSON files with client data
-│   ├── june.json           # Sample client orders for June
-│   └── july.json           # Sample client orders for July
-├── carts/                   # Output directory for extracted cart data
-│   └── sample_output.json  # Example of expected output format
-├── README.md               # This documentation
-└── requirements.txt        # Dependencies (google-adk, etc.)
+├── order_extractor_agent/   # Main agent package
+│   ├── __init__.py         # Package exports
+│   ├── agent.py            # Main order extractor agent
+│   ├── prompt.py           # Agent instructions and prompts
+│   ├── tools.py            # Filesystem and browser tools
+│   └── custom_adk_patches.py # Custom ADK timeout patches
+├── orders/                 # Input JSON files with client data
+│   └── june.json          # Sample client orders for June
+├── carts/                  # Output directory for extracted cart data
+│   └── june.json          # Example extracted cart data
+├── validate_input.py       # Input validation utility
+├── README.md              # This documentation
+└── requirements.txt       # Dependencies (google-adk, etc.)
 ```
 
 ## 🚀 Setup & Installation
@@ -45,50 +45,42 @@ pip install -r requirements.txt
 
 ### 3. Configure Environment
 ```bash
-# Copy environment template
-cp main_agent/.env.template main_agent/.env
+# Set your Google API key
+export GOOGLE_API_KEY="your_api_key_here"
 
-# Edit .env file with your API keys and settings
+# Or create a .env file in the project root
+echo "GOOGLE_API_KEY=your_api_key_here" > .env
 ```
 
-### 4. Launch ADK Web Interface
+### 4. Validate Input Files (Optional)
 ```bash
-# Start ADK web server
-adk web
-
-# Open browser to http://localhost:8080
-# Navigate to your agent in the web interface
+# Validate your input JSON files before processing
+python validate_input.py orders/june.json
 ```
 
-### 5. Launch from Command Line
+### 5. Run the Agent
 ```bash
-# Run agent directly
-adk run main_agent
+# Run the agent directly
+python -m order_extractor_agent.agent
+
+# Or import and use programmatically
+python -c "from order_extractor_agent import root_agent; print(root_agent)"
 ```
 
 ## 🚀 Quick Start
 
 ### 1. Basic Usage
 ```python
-from main_agent import root_agent
+from order_extractor_agent import root_agent
 
 # Access the order extractor agent
 extractor_agent = root_agent
 
-# Example input format
-input_data = {
-    "operation": "extract_orders",
-    "input_file": "june.json",
-    "output_directory": "carts",
-    "options": {
-        "include_images": false,
-        "detailed_extraction": true,
-        "timeout_seconds": 30
-    }
-}
+# Example input format (JSON string)
+input_message = '{"operation": "extract_orders", "input_file": "june.json", "output_directory": "carts", "options": {"detailed_extraction": true}}'
 
-# Execute via ADK interface
-# response = extractor_agent.execute(input_data)
+# The agent processes this input automatically when run
+# See agent.py for the complete execution example
 ```
 
 ### 2. Input File Format
@@ -97,17 +89,27 @@ Create JSON files in the `orders/` directory with client information:
 {
   "clients": [
     {
-      "name": "Sarah Johnson",
-      "email": "sarah.johnson@email.com",
-      "order_date": "2024-06-15",
+      "name": "Milena Lai Poon",
+      "email": "mariemilenalaipoon1995@gmail.com",
+      "order_date": "2024-07-05",
       "order_links": [
-        "https://us.shein.com/cart",
-        "https://us.shein.com/cart?id=example2"
+        "https://m.shein.com/fr/cart/share/landing?group_id=198210634&local_country=FR&utm_campaign=&url_from=GM73978189359"
       ],
       "status": "pending_extraction"
     }
   ]
 }
+```
+
+### 3. Input Validation
+Before processing, validate your input files:
+```bash
+# Validate input file format
+python validate_input.py orders/june.json
+
+# Example output:
+# ✅ File is valid!
+# 📊 Found 2 clients
 ```
 
 ## 🤖 Agent Architecture
@@ -131,7 +133,8 @@ Create JSON files in the `orders/` directory with client information:
 - **Individual link tracking**: Separate status and results for each order link
 - **Structured output**: Generate organized JSON files with extracted data
 - **Error handling**: Graceful handling of failed extractions with detailed status
-- **Flexible input**: Support various input formats and options
+- **Input validation**: Built-in validation utility for JSON input files
+- **Custom ADK patches**: Enhanced timeout configuration for MCP connections
 
 ## 📋 Agent Execution Flow
 
@@ -160,32 +163,32 @@ Phase 3: OUTPUT GENERATION
 ## 🛠️ Key Features
 
 ### ✅ Modern ADK Architecture
-- **Google ADK 0.3.0**: Latest agent framework
-- **LlmAgent + SequentialAgent**: Proper agent types
-- **AgentTool Integration**: Sub-agent coordination
+- **Google ADK 1.7.0**: Latest agent framework
+- **LlmAgent**: Single-agent architecture for focused task execution
+- **MCP Tool Integration**: Filesystem and browser automation
 - **Gemini 2.0 Flash**: Latest model support
 
 ### ✅ Clean Code Structure
 - **Modular Design**: Separate prompt/tool files
 - **Package Exports**: Easy import via `__init__.py`
-- **Tool Integration**: FunctionTool + AgentTool
-- **Type Hints**: Proper Python typing
+- **MCP Toolsets**: Filesystem and browser automation
+- **Custom Patches**: Enhanced timeout configuration
 
-### ✅ Template Features
-- **Hierarchical Agents**: Main + Sequential sub-agents
-- **Step-by-Step Processing**: 3-step workflow
-- **Output Keys**: Structured data flow
-- **Extensible Design**: Easy to customize
+### ✅ Production Features
+- **Input Validation**: Comprehensive JSON validation utility
+- **Error Handling**: Graceful failure handling with detailed status
+- **Sequential Processing**: Conflict-free cart extraction
+- **Structured Output**: Organized JSON results with metadata
 
 ### ✅ Development Ready
 - **Requirements.txt**: All dependencies listed
 - **Import Structure**: Clean package organization
-- **Environment Template**: Easy configuration
-- **Testing Ready**: Pytest configuration
+- **Validation Tools**: Input file validation utility
+- **Real Examples**: Working sample data and outputs
 
 ## 🛠️ Available Tools
 
-### MCP Toolsets
+### MCP Tool Integration
 - **`filesystem_tool()`**: File system operations for reading input files and writing output
 - **`browser_tool()`**: Playwright browser automation for navigating Shein cart pages
 
@@ -193,6 +196,7 @@ Phase 3: OUTPUT GENERATION
 - **File Operations**: Read JSON input files, create output directories, save extraction results
 - **Web Automation**: Navigate to cart URLs, extract product information, handle dynamic content
 - **Data Processing**: Parse HTML content, structure product data, generate comprehensive reports
+- **Input Validation**: Validate JSON structure and client data before processing
 
 ## 📊 Agent Input/Output Formats
 
@@ -203,9 +207,7 @@ Phase 3: OUTPUT GENERATION
   "input_file": "june.json",
   "output_directory": "carts",
   "options": {
-    "include_images": false,
-    "detailed_extraction": true,
-    "timeout_seconds": 30
+    "detailed_extraction": true
   }
 }
 ```
@@ -215,12 +217,11 @@ Phase 3: OUTPUT GENERATION
 {
   "clients": [
     {
-      "name": "Sarah Johnson",
-      "email": "sarah.johnson@email.com",
-      "order_date": "2024-06-15",
+      "name": "Milena Lai Poon",
+      "email": "mariemilenalaipoon1995@gmail.com",
+      "order_date": "2024-07-05",
       "order_links": [
-        "https://us.shein.com/cart",
-        "https://us.shein.com/cart?id=example2"
+        "https://m.shein.com/fr/cart/share/landing?group_id=198210634&local_country=FR&utm_campaign=&url_from=GM73978189359"
       ],
       "status": "pending_extraction"
     }
@@ -232,43 +233,45 @@ Phase 3: OUTPUT GENERATION
 ```json
 {
   "extraction_metadata": {
-    "extraction_date": "2024-07-30T10:30:00Z",
-    "source_file": "june.json",
-    "total_clients": 2,
-    "successful_extractions": 2,
+    "extraction_date": "2024-07-31T10:29:00Z",
+    "source_file": "/Users/.../orders/june.json",
+    "total_clients": 1,
+    "successful_extractions": 1,
     "failed_extractions": 0,
-    "total_processing_time": "45.2s"
+    "total_processing_time": "60.0s"
   },
   "clients": [
     {
       "client_info": {
-        "name": "Sarah Johnson",
-        "email": "sarah.johnson@email.com",
-        "order_date": "2024-06-15"
+        "name": "Milena Lai Poon",
+        "email": "mariemilenalaipoon1995@gmail.com",
+        "order_date": "2024-07-05"
       },
       "orders": [
         {
-          "cart_link": "https://us.shein.com/cart",
+          "cart_link": "https://m.shein.com/fr/cart/share/landing?group_id=198210634&local_country=FR&utm_campaign=&url_from=GM73978189359",
           "extraction_status": "success",
+          "extraction_timestamp": "2024-07-31T10:29:00Z",
           "products": [
             {
-              "name": "Summer Dress",
-              "quantity": 2,
-              "color": "Blue",
+              "name": "Breezaya Robe longue de vacances avec épaules dénudées et volants de couleur unie pour femmes, tenue de plage de vacances",
+              "quantity": 1,
+              "color": "Nude",
               "size": "M",
-              "price": "$25.99",
-              "product_url": "https://...",
-              "image_url": "https://..."
+              "price": "16,99€"
             }
           ],
           "cart_summary": {
-            "total_items": 2,
-            "total_price": "$51.98",
-            "currency": "USD"
+            "total_items": 5,
+            "total_price": "41,73€",
+            "currency": "EUR"
           }
         }
       ],
-      "client_status": "completed"
+      "client_status": "completed",
+      "total_orders_processed": 1,
+      "successful_orders": 1,
+      "failed_orders": 0
     }
   ]
 }
@@ -276,64 +279,81 @@ Phase 3: OUTPUT GENERATION
 
 ## 🔧 Customization
 
-### Adding New Sub-Agents
-1. Create new directory in `main_agent/sub_agents/`
-2. Implement `agent.py` with LlmAgent or SequentialAgent
-3. Create `prompt.py` with instruction functions
-4. Add AgentTool to main agent's tools list
-5. Update package exports in `__init__.py` files
+### Modifying the Agent
+1. Edit prompts in `order_extractor_agent/prompt.py`
+2. Update agent configuration in `order_extractor_agent/agent.py`
+3. Modify tool integrations in `order_extractor_agent/tools.py`
+4. Test with sample data
 
-### Modifying Sequential Steps
-1. Edit step prompts in `main_agent/sub_agents/sequential_agent/prompt.py`
-2. Update LlmAgent configurations in `agent.py`
-3. Modify output_key names for data flow
-4. Test step-by-step execution
-
-### Extending Tools
-1. Add new functions to `main_agent/tools.py`
-2. Create FunctionTool instances in `get_main_agent_tools()`
-3. Import and use in agent configurations
+### Adding New Tools
+1. Add new MCP tool functions to `order_extractor_agent/tools.py`
+2. Include new tools in `get_main_agent_tools()` function
+3. Update agent configuration to use new tools
 4. Document new tool capabilities
+
+### Extending Input Validation
+1. Modify validation rules in `validate_input.py`
+2. Add new validation functions for custom fields
+3. Update error messages and validation logic
+4. Test with various input scenarios
 
 ## 🧪 Testing
 
-### Run Basic Tests
+### Run the Agent
 ```bash
-# Test main_agent
-python main_agent/tests/main_agent.py
+# Test the agent with sample data
+python -m order_extractor_agent.agent
+
+# Validate input files
+python validate_input.py orders/june.json
 ```
 
 ### Validation Checklist
-- ✅ Agents import without errors
+- ✅ Agent imports without errors
 - ✅ Prompts load correctly via functions
 - ✅ Tools are accessible and functional
-- ✅ AgentTool integration works
+- ✅ MCP tool integration works
 - ✅ Package structure is clean
 - ✅ Dependencies are satisfied
+- ✅ Input validation works correctly
+- ✅ Sample data processes successfully
 
-## 📚 Integration with Worker-QA
+## 📚 Usage Examples
 
-This template is designed to integrate seamlessly with the Worker-QA project:
+### Command Line Usage
+```bash
+# Validate input before processing
+python validate_input.py orders/june.json
 
-1. **Rename Package** - Change `main_agent` to your agent name
-2. **Customize Agents** - Modify prompts and agent configurations
-3. **Add Domain Tools** - Integrate with MCP toolsets and databases
-4. **Update Dependencies** - Add project-specific requirements
-5. **Test Integration** - Validate with Worker-QA workflows
+# Run the agent
+python -m order_extractor_agent.agent
+```
+
+### Programmatic Usage
+```python
+from order_extractor_agent import root_agent
+import asyncio
+from google.adk.runners import InMemoryRunner
+
+async def run_extraction():
+    runner = InMemoryRunner(root_agent)
+    # Create session and run extraction
+    # See agent.py for complete example
+```
 
 ## 💡 Best Practices
 
 ### Agent Design
-- Use LlmAgent for single-step processing
-- Use SequentialAgent for multi-step workflows
+- Use LlmAgent for focused single-task processing
 - Keep prompts in separate functions for maintainability
-- Use AgentTool for sub-agent coordination
+- Use MCP tools for external service integration
+- Handle errors gracefully with detailed status reporting
 
 ### Tool Integration
-- Create FunctionTool for simple functions
 - Use MCPToolset for external service integration
 - Combine tools in get_tools() functions
 - Document tool capabilities clearly
+- Test tool integration thoroughly
 
 ### Package Structure
 - Export main agents in `__init__.py`
@@ -341,18 +361,27 @@ This template is designed to integrate seamlessly with the Worker-QA project:
 - Keep requirements.txt updated
 - Follow consistent naming conventions
 
+### Data Validation
+- Always validate input files before processing
+- Use the provided validation utility
+- Handle validation errors gracefully
+- Provide clear error messages to users
+
 ## 🔄 Next Steps
 
-1. **Clone Template** - Copy this template to your agent name
-2. **Customize Prompts** - Update instruction functions for your domain
-3. **Add Domain Tools** - Integrate with databases, APIs, browsers
-4. **Configure Environment** - Set up API keys and settings
-5. **Test Thoroughly** - Validate agent behavior and tool integration
-6. **Document Usage** - Update README with your specific use case
+1. **Set Up Environment** - Configure Google API key and dependencies
+2. **Validate Input** - Use the validation utility to check your JSON files
+3. **Test with Sample Data** - Run the agent with the provided sample data
+4. **Customize for Your Use Case** - Modify prompts and validation rules
+5. **Add New Features** - Extend tools and capabilities as needed
+6. **Monitor and Debug** - Use the detailed logging and error reporting
 
 ## 📖 Related Documentation
 
 - [Google ADK Documentation](https://developers.google.com/adk) - Official ADK docs
+- [Playwright Documentation](https://playwright.dev/) - Browser automation
+- [MCP Protocol](https://modelcontextprotocol.io/) - Model Context Protocol
+
 ---
 
-**Ready to build your multi-agent system?** Start by copying this template and customizing the agents for your specific domain!
+**Ready to extract Shein cart data?** Start by setting up your environment and validating your input files!
