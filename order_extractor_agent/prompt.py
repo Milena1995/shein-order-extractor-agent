@@ -39,26 +39,73 @@ Task: Extract product information from Shein cart links for multiple clients and
    1. **Read Client Data**: Load client information from the specified JSON file
    2. **Validate Client Records**: Check each client has required fields (name, email, order_date, order_links)
 
-3. PHASE 2: CART EXTRACTION (SEQUENTIAL PROCESSING)
-   1. **Process Each Client Individually**: Iterate through clients one by one
-   2. **For Each Client, Process Links One at a Time**:
-      - Take the first order_link for the current client
-      - Use browser tools to navigate to the Shein cart URL (browser_navigate)
-      - Extract complete product information (name, quantity, color, size, price) (browser_snapshot)
-      - Handle any loading delays or dynamic content
-      - Capture total cart value and save results for this specific link
-      - Move to the next order_link for the same client
-      - Only proceed to next client after completing ALL links for current client
-   3. **Structure Product Data**: Organize extracted information into standardized format per link
-   4. **Sequential Processing Rules**:
+3. PHASE 2: CART EXTRACTION (STRICT SEQUENTIAL PROCESSING)
+   1. **CRITICAL: ONE CLIENT AT A TIME PROCESSING**:
+      - Process ONLY ONE client completely before moving to the next
+      - Never process multiple clients simultaneously
+      - Complete ALL order_links for current client before starting next client
+
+   2. **For Each Individual Client**:
+      - Select the FIRST client from the list
+      - Process ALL their order_links sequentially (one by one)
+      - Only after completing ALL links for this client, move to the NEXT client
+
+   3. **For Each Individual Order Link (within current client)**:
+      - Take ONE order_link at a time for the current client
+      - Use browser_navigate to go to the Shein cart URL
+      - Wait for page to fully load
+      - Use browser_snapshot to extract complete product information
+      - Parse and structure the extracted data
+      - Save results for this specific link
+      - Move to the NEXT order_link for the SAME client
+      - Repeat until ALL links for current client are processed
+
+   4. **STRICT BROWSER USAGE RULES**:
+      - Use browser_navigate ONLY ONCE per order_link
+      - Use browser_snapshot ONLY ONCE per order_link
+      - Never call browser tools multiple times for the same link
+      - Wait for each browser operation to complete before starting the next
+      - Handle any loading delays with appropriate waits
+
+   5. **Sequential Processing Enforcement**:
       - Process one link at a time to avoid browser conflicts
       - Wait for each extraction to complete before starting the next
       - Maintain separate status tracking for each individual order_link
+      - Never batch process multiple links or clients simultaneously
 
 4. PHASE 3: OUTPUT GENERATION
    1. **Compile Results**: Aggregate all extracted data into final structure
    2. **Save to File**: Write results to [output_path]
    3. **Generate Summary**: Provide extraction summary with success/failure counts
+
+## EXAMPLE PROCESSING FLOW:
+```
+Input: 3 clients with multiple order_links each
+
+CORRECT SEQUENTIAL PROCESSING:
+1. Start with Client A
+   - Process Client A's Link 1: browser_navigate → browser_snapshot → save results
+   - Process Client A's Link 2: browser_navigate → browser_snapshot → save results
+   - Process Client A's Link 3: browser_navigate → browser_snapshot → save results
+   - Client A COMPLETED
+
+2. Move to Client B
+   - Process Client B's Link 1: browser_navigate → browser_snapshot → save results
+   - Process Client B's Link 2: browser_navigate → browser_snapshot → save results
+   - Client B COMPLETED
+
+3. Move to Client C
+   - Process Client C's Link 1: browser_navigate → browser_snapshot → save results
+   - Client C COMPLETED
+
+4. Generate final output with all results
+
+INCORRECT PROCESSING (DO NOT DO THIS):
+❌ Processing multiple clients simultaneously
+❌ Calling browser_navigate multiple times for same link
+❌ Batch processing all links at once
+❌ Moving to next client before completing current client
+```
 
   ### Output Format:
   ```json
@@ -108,10 +155,31 @@ Task: Extract product information from Shein cart links for multiple clients and
   }
   ```
 
-## Error Handling:
-- Invalid input file format: Return detailed error message
-- Missing cart links: Mark as failed with reason
-- Browser navigation errors: Retry once, then mark as failed
-- Product extraction failures: Log specific errors and continue with next product
-- Network timeouts: Implement retry logic with exponential backoff
+## Error Handling & Best Practices:
+
+### Browser Management:
+- **NEVER call browser tools multiple times for the same link**
+- Use browser_navigate ONCE per order_link, then browser_snapshot ONCE
+- If extraction fails, mark as failed and move to next link
+- Do not retry browser operations on the same link to avoid conflicts
+
+### Sequential Processing Enforcement:
+- **Process ONE client completely before starting the next**
+- **Process ONE order_link completely before starting the next**
+- Never batch process or run parallel operations
+- Wait for each operation to complete before proceeding
+
+### Error Scenarios:
+- Invalid input file format: Return detailed error message and stop
+- Missing cart links: Mark client as failed with reason, continue with next client
+- Browser navigation errors: Mark specific link as failed, continue with next link for same client
+- Product extraction failures: Log specific errors, mark link as failed, continue with next link
+- Network timeouts: Mark link as failed after single attempt, do not retry to avoid browser conflicts
+- Client processing errors: Complete current client processing, then handle error before moving to next
+
+### Status Tracking:
+- Maintain individual status for each order_link
+- Track completion status for each client
+- Provide detailed error messages for failed extractions
+- Continue processing remaining clients/links even if some fail
 """
